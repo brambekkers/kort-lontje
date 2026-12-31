@@ -60,7 +60,7 @@ main{min-height:100%;display:grid;align-content:center;justify-items:center;text
 "use strict";
 // Adres van dit artifact, voor de QR-code binnen Claude. Op een eigen website niet nodig.
 const ARTIFACT='https://claude.ai/artifact/DtwgajwwB2mCLXGyQBYKAp';
-const REGELS={games:5,lont:10,minSpelers:3,maxSpelers:12,bedenktijd:20,sabotagetijd:8};
+const REGELS={games:5,lont:10,minSpelers:3,maxSpelers:12,bedenktijd:20,sabotagetijd:8,uitlegtijd:5};
 const KLEUREN=['#ffc928','#5ec8f2','#8bd346','#ff9ecb','#ff9238','#c9a6ff','#f4f0e6','#3fd6b0','#ff6f61','#7c9cff','#d9e84a','#d1a27a'];
 
 /* ===================== SABOTAGES =====================
@@ -87,7 +87,7 @@ Per speler p in g.spelers:
   g.besten(p=>score)  de beste helft wint
 ======================================================= */
 const MICRO=[
-{naam:'Oliebollen',opdracht:'Vang oliebollen!',ui:'stick',duur:7,kleur:'#1f6f78',
+{naam:'Oliebollen',opdracht:'Vang oliebollen!',ui:'stick',duur:10,uitleg:'Schuif met de joystick onder de oliebollen. De meeste vangsten winnen.',kleur:'#1f6f78',
  start(g){g.b=[];g.n=0;g.spelers.forEach(p=>{p.px=g.plek(p);p.s=0})},
  tik(g,dt){if((g.n-=dt)<0){g.n=.28;g.b.push({x:80+Math.random()*1440,y:-40,v:380+Math.random()*260})}
   for(const p of g.spelers)p.px=klem(p.px+p.x*1100*dt,60,1540);
@@ -95,7 +95,7 @@ const MICRO=[
  teken(g,c){vloer(c,'#134b52');for(const b of g.b)oliebol(c,b.x,b.y,30);for(const p of g.spelers){rotje(c,p.px,790,p);tekst(c,p.s,p.px,700,50)}},
  einde(g){g.besten(p=>p.s)}},
 
-{naam:'Vonken',opdracht:'Ontwijk de vonken!',ui:'stick',duur:7,kleur:'#4a3a8c',
+{naam:'Vonken',opdracht:'Ontwijk de vonken!',ui:'stick',duur:10,uitleg:'Schuif met de joystick opzij. Word je geraakt, dan lig je eruit.',kleur:'#4a3a8c',
  start(g){g.b=[];g.n=.5;g.spelers.forEach(p=>p.px=g.plek(p))},
  tik(g,dt){const l=g.spelers.filter(p=>p.ok==null);
   if((g.n-=dt)<0&&g.rest>.8){g.n=.3-.015*g.t;const m=l[Math.random()*l.length|0];g.b.push({x:m&&Math.random()<.6?m.px+Math.random()*160-80:Math.random()*1600,y:-40,v:480+g.t*50})}
@@ -104,26 +104,26 @@ const MICRO=[
  teken(g,c){vloer(c,'#30255f');for(const b of g.b){c.fillStyle='#ff9238';ster(c,b.x,b.y,42);c.fillStyle='#fff4dc';ster(c,b.x,b.y,20)}for(const p of g.spelers)rotje(c,p.px,790,p,p.ok===false)},
  einde(g){g.spelers.forEach(p=>p.ok==null&&g.win(p))}},
 
-{naam:'Vuurpijl',opdracht:'Druk als de ring dicht is!',ui:'knop',duur:5,kleur:'#0f4c5c',
- start(g){g.knal=2.2+Math.random()*1.8},
+{naam:'Vuurpijl',opdracht:'Druk als de ring dicht is!',ui:'knop',duur:6.5,uitleg:'De gele ring krimpt. Druk één keer zodra hij de witte ring raakt.',kleur:'#0f4c5c',
+ start(g){g.knal=2.8+Math.random()*2.4},
  tik(g){for(const p of g.spelers)if(p.druk&&p.ok==null){Math.abs(g.t-g.knal)<.24?g.win(p):g.af(p);toon(p.ok?800:130)}},
  teken(g,c){vloer(c,'#0a3541');const d=g.knal-g.t,y=360;if(d>-.24){c.lineWidth=14;c.strokeStyle='#ffc928';c.beginPath();c.arc(800,y,90+Math.max(0,d)*190,0,7);c.stroke();c.strokeStyle='#fff4dc66';c.beginPath();c.arc(800,y,90,0,7);c.stroke();c.fillStyle='#e8cfa4';c.fillRect(794,y+30,12,110);c.fillStyle='#ff4b32';c.fillRect(775,y-40,50,85);c.fillStyle='#ffc928';c.beginPath();c.moveTo(760,y-38);c.lineTo(800,y-90);c.lineTo(840,y-38);c.fill()}
   else for(let i=0;i<24;i++){const a=i/24*6.283,r=Math.min(300,60+(-d)*500);c.fillStyle=KLEUREN[i%8];c.beginPath();c.arc(800+Math.cos(a)*r,y+Math.sin(a)*r,13,0,7);c.fill()}
   g.rijtje(c)}},
 
-{naam:'Champagne',opdracht:'Druk zo snel je kunt!',ui:'knop',duur:5,kleur:'#7a2e63',
+{naam:'Champagne',opdracht:'Druk zo snel je kunt!',ui:'knop',duur:7,uitleg:'Tik zo vaak mogelijk op de knop. De hoogste fles wint.',kleur:'#7a2e63',
  start(g){g.spelers.forEach(p=>p.s=0)},
  tik(g){for(const p of g.spelers)if(p.druk){p.s+=p.druk;toon(300+p.s*12,.05)}},
  teken(g,c){vloer(c,'#541c43');for(const p of g.spelers){const x=g.plek(p),h=Math.min(420,p.s*11);c.fillStyle='#ffe9a8';c.fillRect(x-14,300-h*.55,28,h*.55+20);c.fillStyle='#2f7d4f';c.beginPath();c.moveTo(x-20,300);c.lineTo(x+20,300);c.quadraticCurveTo(x+22,390,x+52,430);c.lineTo(x+52,640);c.lineTo(x-52,640);c.lineTo(x-52,430);c.quadraticCurveTo(x-22,390,x-20,300);c.fill();c.fillStyle='#fff4dc';c.fillRect(x-52,480,104,80);tekst(c,p.s,x,538,52,'#3a070c',0);rotje(c,x,790,p)}},
  einde(g){g.besten(p=>p.s)}},
 
-{naam:'Danspasjes',opdracht:'Veeg de pijlen na!',ui:'veeg',duur:6,kleur:'#b04a12',
+{naam:'Danspasjes',opdracht:'Veeg de pijlen na!',ui:'veeg',duur:9,uitleg:'Veeg de vijf pijlen na, van links naar rechts. Bij een fout begin je opnieuw.',kleur:'#b04a12',
  start(g){g.r=Array.from({length:5},()=>Math.random()*4|0);g.spelers.forEach(p=>p.s=0)},
  tik(g){for(const p of g.spelers)if(p.veeg!=null&&p.ok==null){if(p.veeg==g.r[p.s]){p.s++;toon(400+p.s*90)}else{p.s=0;toon(130)}if(p.s==5)g.win(p)}},
  teken(g,c){vloer(c,'#7d3209');g.r.forEach((d,i)=>{c.save();c.translate(320+i*240,300);c.fillStyle='#fff4dc';c.beginPath();c.arc(0,0,98,0,7);c.fill();c.rotate(d*Math.PI/2);c.fillStyle='#b04a12';c.beginPath();c.moveTo(0,-66);c.lineTo(56,0);c.lineTo(22,0);c.lineTo(22,62);c.lineTo(-22,62);c.lineTo(-22,0);c.lineTo(-56,0);c.fill();c.restore()});
   for(const p of g.spelers)for(let i=0;i<5;i++){c.fillStyle=i<p.s?p.kleur:'#0004';c.beginPath();c.arc(g.plek(p)-48+i*24,610,10,0,7);c.fill()}g.rijtje(c)}},
 
-{naam:'Middernacht',opdracht:'Stop de wijzer op twaalf!',ui:'knop',duur:6,kleur:'#24406e',
+{naam:'Middernacht',opdracht:'Stop de wijzer op twaalf!',ui:'knop',duur:7,uitleg:'De wijzer verdwijnt halverwege. Druk één keer als hij volgens jou op twaalf staat.',kleur:'#24406e',
  start(g){g.v=3.4+Math.random()*1;g.spelers.forEach(p=>p.s=null)},
  tik(g){for(const p of g.spelers)if(p.druk&&p.s==null){p.s=g.t-g.v;toon(500)}},
  teken(g,c){vloer(c,'#182c4f');const x=800,y=330,h=(t)=>-Math.PI/2+(t/g.v-1)*Math.PI*1.5;c.fillStyle='#ffc928';c.beginPath();c.arc(x,y,272,0,7);c.fill();c.fillStyle='#fff4dc';c.beginPath();c.arc(x,y,246,0,7);c.fill();for(let i=0;i<12;i++){c.save();c.translate(x,y);c.rotate(i*Math.PI/6);c.fillStyle=i?'#3a070c':'#c81e1e';c.fillRect(i?-5:-11,-236,i?10:22,i?32:58);c.restore()}
@@ -218,7 +218,7 @@ function maakGame(m){const s=mee();return{m,spelers:s,t:0,rest:m.duur,win(p){p.o
  rijtje(c,f){for(const p of s){rotje(c,this.plek(p),770,p,p.ok===false);const t=f?.(p)||(p.ok?'Gelukt':'');if(t)tekst(c,t,this.plek(p),665,34,'#ffc928')}}}}
 function tik(dt){tf+=dt;
  if(fase=='bod'){const w=mee().filter(p=>p.er);if(tf>REGELS.bedenktijd||tf>1&&w.every(p=>p.bod!=null))naar('klaar')}
- else if(fase=='klaar'&&tf>2)naar('spel');
+ else if(fase=='klaar'&&tf>REGELS.uitlegtijd)naar('spel');
  else if(fase=='spel'){G.t+=dt;G.rest=G.m.duur-G.t;for(const p of G.spelers){p.rx=p.x;p.ry=p.y; // sabotages werken op de besturing, dus ook op nieuwe minigames
    if(p.sab.includes('omgekeerd')){p.x*=-1;p.y*=-1;if(p.veeg!=null)p.veeg=(p.veeg+2)%4}
    if(p.sab.includes('traag')){p.x*=.45;p.y*=.45;if(p.druk)p.wacht.push([G.t+.35,p.druk]);p.druk=0;while(p.wacht[0]?.[0]<=G.t)p.druk+=p.wacht.shift()[1]}}
@@ -230,14 +230,14 @@ function tik(dt){tf+=dt;
  for(const p of sp.values()){p.druk=0;p.veeg=null}}
 // wat de telefoons te zien krijgen
 function stand(){const s={};for(const p of sp.values())s[p.id]={k:p.kleur,n:p.naam,l:p.lont,b:p.bod,g:p.goed,ok:p.ok,d:p.doet?1:0,t:p.doel,s:p.sab,w:p.kiest?1:0};
- return{rol:'scherm',t0,f:fase,r:beurt,q:beurt*10+nr,m:aan(),ui:fase=='klaar'||fase=='spel'?rij[nr].ui:'',op:fase=='klaar'||fase=='spel'?rij[nr].opdracht:'',s,e:fase=='lobby'?{...echo}:{}}}
+ return{rol:'scherm',t0,f:fase,r:beurt,q:beurt*10+nr,m:aan(),ui:fase=='klaar'||fase=='spel'?rij[nr].ui:'',op:fase=='klaar'||fase=='spel'?rij[nr].opdracht:'',u:fase=='klaar'||fase=='spel'?rij[nr].uitleg||'':'',s,e:fase=='lobby'?{...echo}:{}}}
 function deel(){if(!net)return;const s=stand(),j=JSON.stringify(s);if(j!=vorig){vorig=j;net.stuur(s)}}
 // beeld
 const cv=$('cv'),c=cv.getContext('2d');
 function beeld(){const dpr=Math.min(devicePixelRatio||1,2),W=cv.clientWidth,H=cv.clientHeight;if(cv.width!=(W*dpr|0)||cv.height!=(H*dpr|0)){cv.width=W*dpr|0;cv.height=H*dpr|0}
  const spel=fase=='klaar'||fase=='spel'||fase=='uitslag';c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=spel?rij[nr].kleur:'#c81e1e';c.fillRect(0,0,W,H);if(!spel)return;
  const z=Math.min(W/1600,H/900);c.translate((W-1600*z)/2,(H-900*z)/2);c.scale(z,z);
- if(fase=='klaar'){klein=Math.min(1,7/G.spelers.length);vloer(c,'#0004');tekst(c,rij[nr].opdracht,800,400,116+Math.max(0,.2-tf)*300);tekst(c,{stick:'Gebruik de joystick',knop:'Gebruik de knop',veeg:'Veeg over je scherm'}[rij[nr].ui],800,500,46,'#ffc928');G.rijtje(c);const v=G.spelers.filter(p=>p.sab.length);if(v.length)tekst(c,'Gesaboteerd: '+v.map(p=>p.naam).join(', '),800,590,Math.min(44,1900/(14+v.map(p=>p.naam).join(', ').length*.6)),'#fff4dc')}
+ if(fase=='klaar'){klein=Math.min(1,7/G.spelers.length);vloer(c,'#0004');tekst(c,rij[nr].opdracht,800,400,116+Math.max(0,.2-tf)*300);tekst(c,{stick:'Gebruik de joystick',knop:'Gebruik de knop',veeg:'Veeg over je scherm'}[rij[nr].ui],800,570,46,'#ffc928');tekst(c,rij[nr].uitleg||'',800,490,Math.min(46,2700/(rij[nr].uitleg||'').length));tekst(c,Math.ceil(REGELS.uitlegtijd-tf),800,250,110,'#ffc928');G.rijtje(c);const v=G.spelers.filter(p=>p.sab.length);if(v.length)tekst(c,'Gesaboteerd: '+v.map(p=>p.naam).join(', '),800,635,Math.min(40,1900/(14+v.map(p=>p.naam).join(', ').length*.6)),'#fff4dc')}
  else{klein=Math.min(1,7/G.spelers.length);G.m.teken(G,c);if(fase=='spel')for(const p of G.spelers)if(p.sab.includes('mist'))wolk(c,p.px??G.plek(p));if(fase=='uitslag'){c.fillStyle='#3a070ce6';c.fillRect(-2000,250,5600,230);const w=G.spelers.filter(p=>p.ok);tekst(c,w.length?'Gewonnen: '+w.map(p=>p.naam).join(', '):'Niemand wint',800,390,Math.min(90,2400/(12+w.map(p=>p.naam).join(', ').length)),'#ffc928')}
   else{c.fillStyle='#0005';c.fillRect(0,0,1600,18);c.fillStyle='#ffc928';c.fillRect(0,0,1600*klem(G.rest/G.m.duur,0,1),18)}}}
 let qrSvg='';
@@ -276,7 +276,7 @@ async function wordSpeler(){fout('');ik.naam=$('naam').value.trim()||'Speler';ba
 const kijk=(t,...r)=>{$('tnaam').textContent=ik.naam;$('pad').replaceChildren(el('h2',{textContent:t}),...r)};
 function toonTel(){const m=st.s?.[ik.pid];$('telefoon').style.setProperty('--k',KLEUREN.includes(m?.k)?m.k:'#ffc928');{const n=num(m?.l,0,99);$('tpep').replaceChildren(lont(n),n+' cm')};
  if(st.e?.[ik.pid]&&st.e[ik.pid]===ik.p&&ik.gezien!==ik.p){ik.gezien=ik.p;zend({ms:Math.round(performance.now()-ik.p)})}
- const b=[st.f,st.r,st.ui,st.op,m?.ok,m?.d,m?.b,m?.w,m?.s,st.m,!!m].join();if(b==beeldNu)return;beeldNu=b;if(ik.x||ik.y)zend({x:0,y:0});start=null;clearInterval(glij);
+ const b=[st.f=='spel'?'klaar':st.f,st.r,st.ui,st.op,m?.ok,m?.d,m?.b,m?.w,m?.s,st.m,!!m].join();if(b==beeldNu)return;beeldNu=b;if(ik.x||ik.y)zend({x:0,y:0});start=null;clearInterval(glij);
  const go=t=>el('button',{textContent:t,onclick:()=>zend({go:ik.go+1})});
  if(!m)return kijk('Het spel is vol');
  if(st.f=='lobby')return kijk('Je doet mee!',el('p',{textContent:st.m<REGELS.minSpelers?'We wachten op meer spelers.':'Kijk naar het grote scherm.'}),st.m<REGELS.minSpelers?'':go('Start het spel'));
@@ -287,9 +287,9 @@ function toonTel(){const m=st.s?.[ik.pid];$('telefoon').style.setProperty('--k',
  if(st.f=='stand'){const g=st.s[m.t]?.g||0,n=st.s[m.t]?.n||'Je medespeler';return kijk(m.b==null?'Niet gekozen telt als 0':m.b===g?'Precies goed!':'Ernaast',el('p',{textContent:`${n} won er ${g}, jij dacht ${m.b??0}.`}),go('Verder'))}
  if(st.f=='uitslag'||m.ok!=null)return kijk(m.ok?'Gelukt!':'Mislukt');
  const sb=m.s?.length?el('p',{textContent:'Gesaboteerd: '+(SABOTAGE[m.s[0]]?.tekst||'')}):'';
- if(st.ui=='stick')return kijk(st.op,el('div',{id:'ring'},el('div',{id:'knop'})),sb);
- if(st.ui=='knop'){kijk(st.op,el('div',{id:'druk',className:'groot',textContent:'Druk'}),sb);if(m.s?.includes('glibber')){const d=$('druk');d.style.width='32vw';d.style.fontSize='26px';const h=()=>d.style.translate=`${Math.random()*56-28}vw ${Math.random()*36-18}vh`;h();glij=setInterval(h,700)}return}
- kijk(st.op||'Even wachten',el('p',{textContent:'Veeg ergens op het scherm'}),sb)}
+ const ul=el('p',{textContent:st.u||'',style:'max-width:20em'});if(st.ui=='stick')return kijk(st.op,el('div',{id:'ring'},el('div',{id:'knop'})),ul,sb);
+ if(st.ui=='knop'){kijk(st.op,el('div',{id:'druk',className:'groot',textContent:'Druk'}),ul,sb);if(m.s?.includes('glibber')){const d=$('druk');d.style.width='32vw';d.style.fontSize='26px';const h=()=>d.style.translate=`${Math.random()*56-28}vw ${Math.random()*36-18}vh`;h();glij=setInterval(h,700)}return}
+ kijk(st.op||'Even wachten',el('p',{textContent:'Veeg ergens op het scherm'}),ul,sb)}
 let start=null,glij=0;const pad=$('pad');
 pad.addEventListener('pointerdown',e=>{if(!st?.ui||start||e.target.tagName=='BUTTON')return;start={id:e.pointerId,x:e.clientX,y:e.clientY};try{pad.setPointerCapture(e.pointerId)}catch{}if(st.ui=='knop'){if(glij&&$('druk')){const q=$('druk').getBoundingClientRect();if(Math.hypot(e.clientX-q.x-q.width/2,e.clientY-q.y-q.height/2)>q.width*.6)return}zend({b:ik.b+1});$('druk')?.classList.add('in');try{navigator.vibrate?.(15)}catch{}}});
 pad.addEventListener('pointermove',e=>{if(!start||e.pointerId!=start.id)return;let x=e.clientX-start.x,y=e.clientY-start.y;const l=Math.hypot(x,y);
