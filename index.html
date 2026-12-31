@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
 <title>Kort Lontje</title>
-<meta name="claude:search" content="Dutch New Year's Eve party game for 3 to 12 players. One screen shows the game and every phone becomes a controller with a joystick, a button, swipes and choices. Each player secretly predicts how many of five quick microgames another player will win, sabotages others after a win, and loses fuse length for every miss. Chili red with yellow and cartoon firecrackers. A mix of a microgame collection and a prediction card game.">
+<meta name="claude:search" content="Dutch New Year's Eve party game for 1 to 12 players. One screen shows the game and every phone becomes a controller with a joystick, a button, swipes and choices. Each player secretly predicts how many of five quick microgames another player will win, sabotages others after a win, and loses fuse length for every miss. Chili red with yellow and cartoon firecrackers. A mix of a microgame collection and a prediction card game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap">
 <style>
@@ -52,7 +52,7 @@ main{min-height:100%;display:grid;align-content:center;justify-items:center;text
 </style></head><body>
 <main id="begin">
  <h1>Kort Lontje</h1>
- <p style="max-width:32em">Je voorspelt in het geheim hoeveel van de vijf minigames een ander wint. Elke misser brandt een centimeter van je lont weg. Win je zelf, dan mag je iemand saboteren. Is een lont op, dan wint wie de langste overheeft.</p>
+ <p style="max-width:32em">Je voorspelt in het geheim hoeveel van de vijf minigames een ander wint. Elke misser brandt een centimeter van je lont weg. Win je zelf, dan mag je iemand saboteren. Is een lont op, dan wint wie de langste overheeft. In je eentje voorspel je jezelf.</p>
  <div class="rij"><button id="wordScherm">Dit is het grote scherm</button><button id="wordSpeler" class="stil">Meedoen met deze telefoon</button></div>
  <form id="mee" hidden><div class="rij"><input id="codein" placeholder="Code" aria-label="Code op het grote scherm" maxlength="4" size="5" autocapitalize="characters" autocomplete="off"><input id="naam" placeholder="Je naam" aria-label="Je naam" maxlength="12" size="12" autocomplete="off"><button>Doe mee</button></div></form>
  <p id="fout" class="fout" role="alert" hidden></p>
@@ -64,7 +64,7 @@ main{min-height:100%;display:grid;align-content:center;justify-items:center;text
 "use strict";
 // Adres van dit artifact, voor de QR-code binnen Claude. Op een eigen website niet nodig.
 const ARTIFACT='https://claude.ai/artifact/DtwgajwwB2mCLXGyQBYKAp';
-const REGELS={games:5,lont:10,minSpelers:3,maxSpelers:12,bedenktijd:20,sabotagetijd:8,uitlegtijd:5};
+const REGELS={games:5,lont:10,minSpelers:1,maxSpelers:12,bedenktijd:20,sabotagetijd:8,uitlegtijd:5};
 const KLEUREN=['#ffc928','#5ec8f2','#8bd346','#ff9ecb','#ff9238','#c9a6ff','#f4f0e6','#3fd6b0','#ff6f61','#7c9cff','#d9e84a','#d1a27a'];
 
 /* ===================== SABOTAGES =====================
@@ -97,9 +97,12 @@ Per speler p in g.spelers:
 Effecten: knal(x,y,kleuren) vuurwerk(x,y) confetti(x,y) roep(tekst,x,y) schud(.3), geluiden staan in S
   g.win(p) gelukt, g.af(p) mislukt. Wie aan het eind niets heeft, is af.
   g.besten(p=>score)  de beste helft wint
+Kleine groepen:
+  solo:[score,uitleg]  verplicht bij g.besten: score die je in je eentje moet halen, en de uitleg die dan verschijnt
+  min:2           heeft tegenstanders nodig en doet in je eentje niet mee
 ======================================================= */
 const MICRO=[
-{naam:'Oliebollen',opdracht:'Vang oliebollen!',ui:'stick',duur:10,
+{naam:'Oliebollen',solo:[10,'Schuif onder de oliebollen. Een gouden telt voor drie. Haal er minstens tien.'],opdracht:'Vang oliebollen!',ui:'stick',duur:10,
  uitleg:'Schuif onder de oliebollen. Een gouden telt voor drie. De meeste winnen.',kleur:'#1f6f78',decor:'stad',
  start(g){g.b=[];g.n=0;g.spelers.forEach(p=>{p.px=g.plek(p);p.s=0})},
  tik(g,dt){if((g.n-=dt)<0){g.n=.26;g.b.push({x:80+Math.random()*1440,y:-40,v:380+Math.random()*260,goud:Math.random()<.12})}
@@ -113,7 +116,7 @@ const MICRO=[
  uitleg:'Schuif opzij. Word je geraakt, dan lig je eruit.',kleur:'#4a3a8c',decor:'stad',
  start(g){g.b=[];g.n=.5;g.spelers.forEach(p=>p.px=g.plek(p))},
  tik(g,dt){const l=g.spelers.filter(p=>p.ok==null);
-  if((g.n-=dt)<0&&g.rest>.8){g.n=.3-.015*g.t;const m=l[Math.random()*l.length|0];g.b.push({x:m&&Math.random()<.6?m.px+Math.random()*160-80:Math.random()*1600,y:-40,v:480+g.t*50})}
+  if((g.n-=dt)<0&&g.rest>.8){g.n=(.3-.015*g.t)*([,1.9,1.4][g.spelers.length]||1);const m=l[Math.random()*l.length|0];g.b.push({x:m&&Math.random()<.6?m.px+Math.random()*160-80:Math.random()*1600,y:-40,v:480+g.t*50})}
   for(const p of l){p.px=klem(p.px+p.x*1000*dt,50,1550);for(const b of g.b)if(Math.abs(b.x-p.px)<48&&b.y>710&&b.y<850){g.af(p);knal(b.x,b.y,['#ff9238','#ffc928','#fff'],22,420);b.y=2000;break}}
   g.b=g.b.filter(b=>{b.y+=b.v*dt;if(b.y>850&&b.y<1500){knal(b.x,850,['#ff9238','#ffc928'],5,180);return false}return b.y<950})},
  teken(g,c){for(const b of g.b){const v=c.createLinearGradient(0,b.y-190,0,b.y);v.addColorStop(0,'#ff923800');v.addColorStop(1,'#ffc928cc');c.fillStyle=v;c.beginPath();c.moveTo(b.x,b.y-190);c.lineTo(b.x+24,b.y);c.lineTo(b.x-24,b.y);c.fill();c.fillStyle='#ff7a2a';ster(c,b.x,b.y,44);c.fillStyle='#fff4dc';ster(c,b.x,b.y,22)}for(const p of g.spelers)rotje(c,p.px,790,p,p.ok===false)},
@@ -125,7 +128,7 @@ const MICRO=[
  tik(g){if(!g.weg&&g.t>g.knal+.24){g.weg=true;vuurwerk(800,340,2);plof()}for(const p of g.spelers)if(p.druk&&p.ok==null)Math.abs(g.t-g.knal)<.24?g.win(p):g.af(p)},
  teken(g,c){const d=g.knal-g.t,y=360;if(!g.weg){c.lineWidth=14;c.strokeStyle=Math.abs(d)<.24?'#8bd346':'#ffc928';c.beginPath();c.arc(800,y,90+Math.max(0,d)*190,0,7);c.stroke();c.strokeStyle='#fff4dc88';c.beginPath();c.arc(800,y,90,0,7);c.stroke();pijl(c,800,y,1.1,'#ff4b32',0)}g.rijtje(c)}},
 
-{naam:'Champagne',opdracht:'Druk zo snel je kunt!',ui:'knop',duur:7,
+{naam:'Champagne',solo:[35,'Tik zo snel als je kunt. Haal minstens 35 tikken.'],opdracht:'Druk zo snel je kunt!',ui:'knop',duur:7,
  uitleg:'Tik zo vaak mogelijk op de knop. De hoogste fles wint.',kleur:'#7a2e63',decor:'kamer',
  start(g){g.spelers.forEach(p=>p.s=0)},
  tik(g){for(const p of g.spelers)if(p.druk){p.s+=p.druk;p.s==1&&S.kurk();toon(300+p.s*12,.05,0,.08,'square');knal(g.plek(p),300-Math.min(420,p.s*11)*.55,['#fff','#ffe9a8'],3,260)}},
@@ -141,7 +144,7 @@ const MICRO=[
  teken(g,c){g.r.forEach((d,i)=>{c.save();c.translate(320+i*240,290+Math.sin(performance.now()/200+i)*8);c.fillStyle='#0004';c.beginPath();c.arc(0,10,98,0,7);c.fill();c.fillStyle='#fff4dc';c.beginPath();c.arc(0,0,98,0,7);c.fill();c.rotate(d*Math.PI/2);c.fillStyle=['#c81e1e','#1f8a70','#3a5bd0','#b04a12'][d];c.beginPath();c.moveTo(0,-66);c.lineTo(56,0);c.lineTo(22,0);c.lineTo(22,62);c.lineTo(-22,62);c.lineTo(-22,0);c.lineTo(-56,0);c.fill();c.restore()});
   for(const p of g.spelers){for(let i=0;i<5;i++){c.fillStyle=i<p.s?p.kleur:'#0007';c.beginPath();c.arc(g.plek(p)-48+i*24,610,10,0,7);c.fill()}rotje(c,g.plek(p)+(p.dans||0),770,p,p.ok===false)}}},
 
-{naam:'Middernacht',opdracht:'Stop de wijzer op twaalf!',ui:'knop',duur:7,
+{naam:'Middernacht',solo:[-0.3,'De wijzer verdwijnt halverwege. Druk één keer als hij volgens jou op twaalf staat.'],opdracht:'Stop de wijzer op twaalf!',ui:'knop',duur:7,
  uitleg:'De wijzer verdwijnt halverwege. Druk één keer als hij volgens jou op twaalf staat.',kleur:'#24406e',decor:'stad',
  start(g){g.v=3.4+Math.random()*1;g.spelers.forEach(p=>p.s=null)},
  tik(g){const n=g.t*2|0;if(n!=g.tk&&g.t<g.v*.55){g.tk=n;S.tik(n%2)}for(const p of g.spelers)if(p.druk&&p.s==null){p.s=g.t-g.v;S.pop()}},
@@ -151,7 +154,7 @@ const MICRO=[
   if(om)g.spelers.forEach(p=>p.s!=null&&wijs(p.s+g.v,p.kleur,9));c.fillStyle='#3a070c';c.beginPath();c.arc(x,y,16,0,7);c.fill();g.rijtje(c,p=>p.s!=null&&p.ok==null?'Gestopt':'')},
  einde(g){g.besten(p=>p.s==null?-99:-Math.abs(p.s),-50)}},
 
-{naam:'Glad ijs',opdracht:'Duw de rest van het ijs!',ui:'stick',duur:13,
+{naam:'Glad ijs',min:2,opdracht:'Duw de rest van het ijs!',ui:'stick',duur:13,
  uitleg:'Bots de anderen eraf en blijf zelf staan. Het ijs smelt steeds verder weg.',kleur:'#17639a',decor:'water',
  start(g){const n=g.spelers.length;g.z=n>8?.58:.72;g.spelers.forEach((p,i)=>{const a=i/n*6.283;p.px=800+Math.cos(a)*350;p.py=460+Math.sin(a)*200;p.vx=p.vy=0})},
  maat(g){const k=1-.6*klem(g.t/12.5,0,1);return[620*k,370*k]},
@@ -165,7 +168,7 @@ const MICRO=[
   for(const p of[...g.spelers].sort((a,b)=>a.py-b.py)){if(p.ok===false){c.globalAlpha=.55;rotje(c,p.px,p.py+18,p,true,g.z*.8);c.globalAlpha=1}else rotje(c,p.px,p.py-30*g.z,p,false,g.z)}},
  einde(g){g.spelers.forEach(p=>p.ok==null&&g.win(p))}},
 
-{naam:'Heet rotje',opdracht:'Raak het rotje kwijt!',ui:'stick',duur:12,
+{naam:'Heet rotje',min:2,opdracht:'Raak het rotje kwijt!',ui:'stick',duur:12,
  uitleg:'Heb je het rotje? Raak iemand aan. Heb je het niet? Ren weg!',kleur:'#8c2f1b',decor:'plein',
  start(g){const n=g.spelers.length;g.z=n>8?.6:.75;g.boem=7.5+Math.random()*3;const l=[...g.spelers].sort(()=>Math.random()-.5);g.spelers.forEach((p,i)=>{const a=i/n*6.283;p.px=800+Math.cos(a)*520;p.py=450+Math.sin(a)*270;p.vrij=0});l.forEach((p,i)=>p.bom=i<Math.ceil(n/4))},
  tik(g,dt){const l=g.spelers.filter(p=>p.ok==null);const n=(g.t*(2+g.t))|0;if(n!=g.tk){g.tk=n;S.tik(n%2)}
@@ -183,7 +186,7 @@ const MICRO=[
  teken(g,c){for(const p of g.spelers)rotje(c,p.px,p.py,p,p.ok===false);for(const b of g.b){c.save();c.translate(b.x,812);c.fillStyle='#0003';c.beginPath();c.ellipse(0,42,42,9,0,0,7);c.fill();c.rotate(b.a);c.fillStyle='#b9d2ea';c.beginPath();c.arc(0,0,42,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(-5,-5,35,0,7);c.fill();c.fillStyle='#b9d2ea';for(const[x,y]of[[10,8],[-16,-12],[4,-20]]){c.beginPath();c.arc(x,y,6,0,7);c.fill()}c.restore()}},
  einde(g){g.spelers.forEach(p=>p.ok==null&&g.win(p))}},
 
-{naam:'Ballon',opdracht:'Blaas op, laat los voor de knal!',ui:'houd',duur:9,
+{naam:'Ballon',solo:[0.75,'Houd vast om te blazen. Laat los tussen 75 en 100 procent.'],opdracht:'Blaas op, laat los voor de knal!',ui:'houd',duur:9,
  uitleg:'Houd vast om te blazen en laat op tijd los. De grootste hele ballon wint.',kleur:'#9c2f6b',decor:'kamer',
  start(g){g.v=.12+Math.random()*.07;g.spelers.forEach(p=>{p.s=0;p.vast=false})},
  tik(g,dt){for(const p of g.spelers)if(p.ok==null&&!p.vast){if(p.h){p.s+=dt*(g.v+p.s*.2);if(((p.s*16)|0)!=p.tk){p.tk=(p.s*16)|0;S.lucht(p.s)}if(p.s>1){knal(g.plek(p),520,[p.kleur,'#fff'],34,560);plof();p.s=-1;g.af(p)}}else if(p.s>.04){p.vast=true;S.piep();S.pop()}}},
@@ -219,7 +222,7 @@ const MICRO=[
   if(g.k>=8&&g.rest>0)tekst(c,'Kies nu!',800,200,110,'#ffc928');g.rijtje(c,p=>p.keus!=null&&p.ok==null?'Gekozen':'')},
  einde(g){for(const p of g.spelers)p.keus==g.goed?g.win(p):g.af(p)}},
 
-{naam:'Kleurenknoop',opdracht:'Kies de kleur, niet het woord!',ui:'kies',duur:10,
+{naam:'Kleurenknoop',solo:[15,'Tik op de kleur van de letters, niet op het woord. Haal minstens 15 punten.'],opdracht:'Kies de kleur, niet het woord!',ui:'kies',duur:10,
  uitleg:'Tik op de kleur van de letters. Wat er staat, klopt niet! Sneller is meer punten.',kleur:'#3b3550',decor:'podium',
  start(g){g.keuzes=[['','#d62828'],['','#ffc928'],['','#2f6fe0'],['','#2f9e44']];let v=-1;g.w=[0,1,2].map(()=>{let k;do k=Math.random()*4|0;while(k==v);v=k;return[k,(k+1+(Math.random()*3|0))%4]});g.nu=-1;g.spelers.forEach(p=>p.s=0)},
  tik(g){const n=Math.floor((g.t-.8)/2.8);if(n!=g.nu&&n<3){g.nu=n;g.spelers.forEach(p=>p.al=false);if(n>=0)S.pop()}const in_=(g.t-.8)-n*2.8;
@@ -227,7 +230,7 @@ const MICRO=[
  teken(g,c){const w=g.w[g.nu];c.fillStyle='#fff4dc';c.beginPath();c.roundRect(360,190,880,300,30);c.fill();if(w)tekst(c,['ROOD','GEEL','BLAUW','GROEN'][w[1]],800,410,200,['#d62828','#e0a800','#2f6fe0','#2f9e44'][w[0]],0);else tekst(c,'Let op…',800,380,120,'#3a070c',0);g.rijtje(c,p=>p.ok==null?String(p.s):'')},
  einde(g){g.besten(p=>p.s)}},
 
-{naam:'Sterretjes',opdracht:'Draai rondjes met je joystick!',ui:'stick',niet:['omgekeerd'],duur:8,
+{naam:'Sterretjes',solo:[12,'Maak grote cirkels met je duim. Haal minstens twaalf rondjes.'],opdracht:'Draai rondjes met je joystick!',ui:'stick',niet:['omgekeerd'],duur:8,
  uitleg:'Maak zo veel mogelijk grote cirkels met je duim. De meeste rondjes winnen.',kleur:'#2a2350',decor:'stad',
  start(g){g.spelers.forEach(p=>{p.s=0;p.a=null;p.spoor=[]})},
  tik(g){for(const p of g.spelers){const l=Math.hypot(p.x,p.y);if(l>.3){const a=Math.atan2(p.y,p.x);if(p.a!=null){let d=a-p.a;d-=Math.round(d/6.2832)*6.2832;const o=p.s|0;p.s+=Math.abs(d)/6.2832*l;if((p.s|0)>o)toon(400+p.s*30,.06)}p.a=a}p.spoor.push(p.a??-1.57);if(p.spoor.length>14)p.spoor.shift()}},
@@ -243,14 +246,14 @@ const MICRO=[
  teken(g,c){tekst(c,g.v+' = ?',800,170,130);g.a.forEach((t,i)=>{if(g.rest>0||i==g.goed)vak(c,65+i*380,290,330,300,['#c81e1e','#1f8a70','#3a5bd0','#b04a12'][i],t);else{c.fillStyle='#0008';c.beginPath();c.roundRect(65+i*380,290,330,300,24);c.fill()}});for(const p of[...g.spelers].sort((a,b)=>a.py-b.py))rotje(c,p.px,p.py-14,p,p.ok===false,g.z)},
  einde(g){for(const p of g.spelers)this.vak(p)==g.goed?g.win(p):g.af(p)}},
 
-{naam:'Reflex',opdracht:'Druk pas bij NU!',ui:'knop',duur:8.5,
+{naam:'Reflex',solo:[-0.5,'Trap niet in de neppe woorden. Druk binnen een halve seconde na het groene NU!'],opdracht:'Druk pas bij NU!',ui:'knop',duur:8.5,
  uitleg:'Trap niet in de neppe woorden. Druk pas als er groen NU! staat. De snelsten winnen.',kleur:'#8a5a00',decor:'podium',
  start(g){g.nu=2.6+Math.random()*3.2;g.w=['Wacht…','NUL!','Nog niet','NIET NU','NOU…','Bijna','NA!','NUUL'].sort(()=>Math.random()-.5);g.spelers.forEach(p=>p.s=null)},
  tik(g){const n=g.t<g.nu?g.t/.72|0:99;if(n!=g.i){g.i=n;n==99?(S.gong(),schud(.2)):S.tik()}for(const p of g.spelers)if(p.druk&&p.ok==null&&p.s==null){if(g.t<g.nu){roep('Te vroeg!',g.plek(p),640,'#ff8a7a');g.af(p)}else{p.s=g.t-g.nu;S.pop()}}if(g.i==99&&g.spelers.every(p=>p.ok!=null||p.s!=null))this.einde(g)},
  teken(g,c){const n=g.i==99,s=n?1.1+Math.sin(g.t*20)*.05:1;c.save();c.translate(800,330);c.scale(s,s);c.fillStyle=n?'#2f9e44':'#c81e1e';c.beginPath();c.arc(0,0,220,0,7);c.fill();c.lineWidth=16;c.strokeStyle='#fff4dc';c.stroke();tekst(c,n?'NU!':g.w[g.i%8]||'',0,30,n?170:88);c.restore();g.rijtje(c,p=>p.s!=null?p.s.toFixed(2)+' s':'')},
  einde(g){g.besten(p=>p.s==null?-99:-p.s,-50)}},
 
-{naam:'IJsbloemen',opdracht:'Poets je raam schoon!',ui:'poets',duur:8,
+{naam:'IJsbloemen',solo:[24,'Veeg snel heen en weer met je vinger tot het hele raam schoon is.'],opdracht:'Poets je raam schoon!',ui:'poets',duur:8,
  uitleg:'Veeg snel heen en weer met je vinger. Het schoonste raam wint.',kleur:'#7a4a2b',decor:'kamer',
  start(g){g.spelers.forEach(p=>{p.s=0;p.pk=0;p.vl=Array.from({length:24},(_,i)=>i).sort(()=>Math.random()-.5)})},
  tik(g){for(const p of g.spelers){p.pk*=.9;if(p.veeg!=null&&p.ok==null){p.s++;p.pk=p.veeg==3||p.veeg==0?-1:1;S.piep();knal(g.plek(p)+p.pk*30,420,['#fff','#dff3ff'],3,200);if(p.s>=24)g.win(p)}}},
@@ -267,7 +270,7 @@ const MICRO=[
   for(const p of g.spelers){if(p.ok===false)continue;pijl(c,p.px,p.py,.85*klein+.15,p.kleur,Math.PI/2+p.vy/1100);tekst(c,p.naam,p.px,p.py+62,24*klein+4)}},
  einde(g){g.spelers.forEach(p=>p.ok==null&&g.win(p))}},
 
-{naam:'Cadeautjes',opdracht:'Raap je eigen kleur op!',ui:'stick',duur:11,
+{naam:'Cadeautjes',solo:[5,'Raap alle vijf de cadeautjes op voor de tijd om is.'],opdracht:'Raap je eigen kleur op!',ui:'stick',duur:11,
  uitleg:'Raap de vijf cadeautjes in jouw kleur op. De snelsten winnen.',kleur:'#28684a',decor:'plein',
  start(g){const n=g.spelers.length;g.z=n>8?.55:.7;g.b=[];g.spelers.forEach((p,i)=>{const a=i/n*6.283;p.px=800+Math.cos(a)*200;p.py=450+Math.sin(a)*130;p.s=0;for(let j=0;j<5;j++){let x,y,k=0;do{x=90+Math.random()*1420;y=110+Math.random()*660}while(++k<40&&(Math.hypot(x-p.px,y-p.py)<260||g.b.some(b=>Math.hypot(b.x-x,b.y-y)<66)));g.b.push({x,y,p})}})},
  tik(g,dt){for(const p of g.spelers){p.px=klem(p.px+p.x*680*dt,50,1550);p.py=klem(p.py+p.y*680*dt,80,800)}g.b=g.b.filter(b=>{if(b.p.ok==null&&Math.hypot(b.x-b.p.px,b.y-b.p.py)<66){b.p.s++;S.pop();toon(480+b.p.s*90,.14,0,.12);knal(b.x,b.y,[b.p.kleur,'#fff'],10,260);roep(b.p.s+'/5',b.x,b.y-40,b.p.kleur);if(b.p.s>=5)g.win(b.p);return false}return true})},
@@ -431,11 +434,12 @@ function invoer(lid,d){ // elk bericht bevat de hele stand van de telefoon, dus 
  if(Array.isArray(d.c)){const n=num(d.c[2],0,1e9);if(fase=='spel'&&d.c[0]===gid&&n>(p.cn||0)&&G.keuzes?.[d.c[1]])p.tap=p.keus=d.c[1];p.cn=n}
  if(fase=='bod'&&d.num?.[0]===beurt&&p.doet){const n=num(d.num[1],0,REGELS.games)|0;if(n!==p.bod){p.bod=n;paneel()}}
  if(fase=='sabotage'&&p.kiest&&d.sab?.[0]===beurt*10+nr){p.kiest=false;const q=sp.get(d.sab[1]);if(q?.doet&&q!=p&&!q.sab.length)q.sab=[loting(rij[nr])];paneel()}
- const go=num(d.go,0,1e9);if(go>p.go)volgende();p.go=go;
+ const go=num(d.go,0,1e9);if(go>p.go&&fase=='stand')volgende();p.go=go;
  if(d.p)echo[id]=d.p;if(d.ms!=null&&d.ms!==p.ms){p.ms=num(d.ms,0,9999)|0;if(fase=='lobby')paneel()}}
 function weggaan(lid){const p=sp.get(lijn[lid]);delete lijn[lid];if(p&&p.lid==lid){p.er=false;p.x=p.y=0;p.h=false;if(fase=='lobby'){sp.delete(p.id);delete echo[p.id]}paneel()}}
 // trekt minigames uit een zak, zodat je ze allemaal ziet voordat er één terugkomt, met hooguit twee keer dezelfde besturing
-function trek(){const uit=[],oud=mee().some(p=>!(p.vs>1)),mag=m=>!oud||['stick','knop','veeg'].includes(m.ui);let k=0;while(uit.length<REGELS.games&&k++<200){if(!zak.length)zak=[...MICRO].sort(()=>Math.random()-.5);let i=zak.findIndex(m=>mag(m)&&!uit.includes(m)&&uit.filter(q=>q.ui==m.ui).length<2);if(i<0){if(k<100){zak=[...zak,...MICRO.filter(m=>!zak.includes(m)).sort(()=>Math.random()-.5)];i=zak.findIndex(m=>mag(m)&&!uit.includes(m))}if(i<0)break}uit.push(...zak.splice(i,1))}return uit.sort(()=>Math.random()-.5)}
+function trek(){const uit=[],oud=mee().some(p=>!(p.vs>1)),mag=m=>mee().length>=(m.min||1)&&(!oud||['stick','knop','veeg'].includes(m.ui));let k=0;while(uit.length<REGELS.games&&k++<200){if(!zak.length)zak=[...MICRO].sort(()=>Math.random()-.5);let i=zak.findIndex(m=>mag(m)&&!uit.includes(m)&&uit.filter(q=>q.ui==m.ui).length<2);if(i<0){if(k<100){zak=[...zak,...MICRO.filter(m=>!zak.includes(m)).sort(()=>Math.random()-.5)];i=zak.findIndex(m=>mag(m)&&!uit.includes(m))}if(i<0)break}uit.push(...zak.splice(i,1))}return uit.sort(()=>Math.random()-.5)}
+const uitlegVan=m=>mee().length==1&&m.solo?.[1]||m.uitleg||'';
 const loting=m=>{const l=Object.keys(SABOTAGE).filter(k=>SABOTAGE[k].voor.includes(m.ui)&&!m.niet?.includes(k));return l[Math.random()*l.length|0]};
 const aan=()=>[...sp.values()].filter(p=>p.er).length;
 const mee=()=>[...sp.values()].filter(p=>p.doet);
@@ -443,7 +447,7 @@ function naar(f){fase=f;tf=0;
  if(f=='bod'){oefen=false;ronde++;beurt++;nr=0;const oud=[...sp.values()].filter(p=>!p.nieuw).map(p=>p.lont);
   for(const p of sp.values()){if(p.nieuw&&p.er){p.lont=oud.length?Math.min(...oud):REGELS.lont;p.nieuw=false}Object.assign(p,{doet:p.er,bod:null,goed:0,sab:[],kiest:false})}
   const k=mee().sort(()=>Math.random()-.5);k.forEach((p,i)=>p.doel=k[(i+1)%k.length].id);rij=trek()} // iedereen krijgt precies één ander
- if(f=='sabotage'){for(const p of mee()){p.kiest=p.ok&&p.er;p.sab=[]}if(!mee().some(p=>p.kiest))return naar('klaar')}
+ if(f=='sabotage'){const kan=mee().length>1;for(const p of mee()){p.kiest=kan&&p.ok&&p.er;p.sab=[]}if(!mee().some(p=>p.kiest))return naar('klaar')}
  if(f=='klaar'){for(const p of sp.values())Object.assign(p,{ok:null,druk:0,veeg:null,wacht:[],wh:[],vh:false,px:undefined,py:undefined,s:0,keus:null,tap:null,bom:false,slp:0});gid++;G=maakGame(rij[nr]);telNu=9;if(G.m.ui=='kies'){G.m.start(G);G.klaargezet=true}S.wisp();if(mee().some(p=>p.sab.length))setTimeout(S.sabotage,350)}
  if(f=='spel'&&!G.klaargezet)G.m.start(G)
  if(f=='stand')for(const p of mee()){const q=sp.get(p.doel);p.van=p.lont;p.echt=q?.goed||0;p.doelnaam=q?.naam||'iemand';p.fout=Math.abs((p.bod??0)-p.echt);p.lont=Math.max(0,p.lont-p.fout)}
@@ -452,7 +456,7 @@ function naar(f){fase=f;tf=0;
  paneel()}
 function volgende(){if(fase=='lobby'||fase=='slot'){if(aan()<REGELS.minSpelers)return;boodschap='';for(const p of sp.values()){p.lont=REGELS.lont;p.nieuw=false}ronde=0;naar('bod')}else if(fase=='stand'&&tf>1)verder()}
 const verder=()=>naar(mee().some(p=>p.lont<=0)?'slot':'bod');
-function proef(m){geluid();for(const p of sp.values()){p.doet=p.er;p.sab=[]}if(!mee().length)return melding('Koppel eerst een telefoon, of speel mee met het toetsenbord.');oefen=true;rij=[m];nr=0;naar('klaar')}
+function proef(m){geluid();for(const p of sp.values()){p.doet=p.er;p.sab=[]}if(!mee().length)return melding('Koppel eerst een telefoon, of speel mee met het toetsenbord.');if(mee().length<(m.min||1))return melding(m.naam+' heeft minstens twee spelers nodig.');boodschap='';oefen=true;rij=[m];nr=0;naar('klaar')}
 // opnieuw beginnen: terug naar de lobby, iedereen blijft verbonden
 function opnieuw(){for(const[id,p]of sp){if(!p.er){sp.delete(id);delete echo[id];continue}Object.assign(p,{lont:REGELS.lont,nieuw:true,bod:null,goed:0,doet:false,doel:null,sab:[],wacht:[],kiest:false,ok:null})}ronde=0;oefen=false;boodschap='';naar('lobby')}
 let zekerT=0;const zeker=aan=>{clearTimeout(zekerT);const b=$('opnieuw');b.textContent=aan?'Zeker weten?':'Opnieuw beginnen';b.classList.toggle('zeker',aan);$('nee').hidden=!aan;if(aan)zekerT=setTimeout(()=>zeker(false),6000)};
@@ -461,7 +465,7 @@ const kn=()=>$('klank').textContent=stil?'Geluid aan':'Geluid uit';kn();$('klank
 $('vol').hidden=!document.fullscreenEnabled;$('vol').onclick=e=>{e.currentTarget.blur();(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>melding('Volledig scherm lukt niet in deze browser. Probeer F11.'))};
 document.addEventListener('fullscreenchange',()=>$('vol').textContent=document.fullscreenElement?'Volledig scherm uit':'Volledig scherm');
 function maakGame(m){const s=mee();return{m,spelers:s,t:0,rest:m.duur,win(p){if(p.ok==null){p.ok=true;confetti(p.px??this.plek(p),(p.py??770)-40);S.win(s.indexOf(p)%4)}},af(p){if(p.ok==null){p.ok=false;if(this.rest>0){knal(p.px??this.plek(p),p.py??770,['#8b8b99','#5b5b66'],10,200);schud(.15);S.af()}}},plek:p=>(s.indexOf(p)+.5)*1600/s.length,
- besten(f,min=0){const l=s.map(f).sort((a,b)=>b-a),gr=l[Math.max(1,Math.floor(s.length/2))-1];for(const p of s)f(p)>min&&f(p)>=gr?this.win(p):this.af(p)},
+ besten(f,min=0){if(s.length==1){const p=s[0];return f(p)>=(m.solo?.[0]??min)?this.win(p):this.af(p)}const l=s.map(f).sort((a,b)=>b-a),gr=l[Math.max(1,Math.floor(s.length/2))-1];for(const p of s)f(p)>min&&f(p)>=gr?this.win(p):this.af(p)},
  rijtje(c,f){for(const p of s){rotje(c,this.plek(p),770,p,p.ok===false);const t=f?.(p)||(p.ok?'Gelukt':'');if(t)tekst(c,t,this.plek(p),665,34,'#ffc928')}}}}
 let telNu=0;
 function tik(dt){tf+=dt;
@@ -481,7 +485,7 @@ function tik(dt){tf+=dt;
  for(const p of sp.values()){p.druk=0;p.veeg=null;p.tap=null}}
 // wat de telefoons te zien krijgen
 function stand(){const s={};for(const p of sp.values())s[p.id]={k:p.kleur,n:p.naam,l:p.lont,b:p.bod,g:p.goed,ok:p.ok,d:p.doet?1:0,t:p.doel,s:p.sab,w:p.kiest?1:0};const nu=fase=='klaar'||fase=='spel';
- return{rol:'scherm',t0,f:fase,r:beurt,q:beurt*10+nr,m:aan(),ui:fase=='klaar'||fase=='spel'?rij[nr].ui:'',op:fase=='klaar'||fase=='spel'?rij[nr].opdracht:'',u:fase=='klaar'||fase=='spel'?rij[nr].uitleg||'':'',i:gid,o:nu&&G?.keuzes||0,s,e:fase=='lobby'?{...echo}:{}}}
+ return{rol:'scherm',t0,f:fase,r:beurt,q:beurt*10+nr,m:aan(),ui:fase=='klaar'||fase=='spel'?rij[nr].ui:'',op:fase=='klaar'||fase=='spel'?rij[nr].opdracht:'',u:fase=='klaar'||fase=='spel'?uitlegVan(rij[nr]):'',i:gid,o:nu&&G?.keuzes||0,s,e:fase=='lobby'?{...echo}:{}}}
 function deel(){if(!net)return;const s=stand(),j=JSON.stringify(s);if(j!=vorig){vorig=j;net.stuur(s)}}
 // beeld
 const cv=$('cv'),c=cv.getContext('2d');
@@ -497,7 +501,7 @@ function beeld(dt){const W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(deviceP
  tril=Math.max(0,tril-dt);const q=tril*34;c.setTransform(dpr*z,0,0,dpr*z,((W-1600*z)/2+(Math.random()-.5)*q)*dpr,((H-900*z)/2+(Math.random()-.5)*q)*dpr);
  if(d=='stad'||d=='menu'||d=='lucht')sneeuw(c,dt);if((d=='stad'||d=='menu')&&(menuT-=dt)<0){menuT=fase=='slot'?.45:1.6+Math.random()*2;vuurwerk(Math.random()*1600,60+Math.random()*220,1,fase=='slot'?.9:.45)}
  if(!spel){effecten(c,dt);return}
- if(fase=='klaar'){klein=Math.min(1,7/G.spelers.length);c.save();c.translate(800,400);c.rotate(tf*.12);c.fillStyle='#ffffff12';for(let i=0;i<14;i++){c.beginPath();c.moveTo(0,0);c.arc(0,0,2600,i*.4488,i*.4488+.2244);c.fill()}c.restore();c.fillStyle='#3a070c99';c.fillRect(-2500,290,6600,320);tekst(c,rij[nr].opdracht,800,400,Math.min(116,1500/(rij[nr].opdracht.length*.5))*(1+.5*Math.max(0,1-tf*5)));bediening(c,rij[nr].ui,150,175,tf);tekst(c,{stick:'Gebruik de joystick',knop:'Gebruik de knop',veeg:'Veeg over je scherm',houd:'Houd de knop vast',kies:'Tik op een antwoord',poets:'Veeg heen en weer'}[rij[nr].ui],800,570,46,'#ffc928');tekst(c,rij[nr].uitleg||'',800,490,Math.min(46,2700/(rij[nr].uitleg||'').length));tekst(c,Math.ceil(REGELS.uitlegtijd-tf),800,250,110,'#ffc928');G.rijtje(c);const v=G.spelers.filter(p=>p.sab.length);if(v.length)tekst(c,'Gesaboteerd: '+v.map(p=>p.naam).join(', '),800,655,Math.min(40,1900/(14+v.map(p=>p.naam).join(', ').length*.6)),'#fff4dc')}
+ if(fase=='klaar'){klein=Math.min(1,7/G.spelers.length);c.save();c.translate(800,400);c.rotate(tf*.12);c.fillStyle='#ffffff12';for(let i=0;i<14;i++){c.beginPath();c.moveTo(0,0);c.arc(0,0,2600,i*.4488,i*.4488+.2244);c.fill()}c.restore();c.fillStyle='#3a070c99';c.fillRect(-2500,290,6600,320);tekst(c,rij[nr].opdracht,800,400,Math.min(116,1500/(rij[nr].opdracht.length*.5))*(1+.5*Math.max(0,1-tf*5)));bediening(c,rij[nr].ui,150,175,tf);tekst(c,{stick:'Gebruik de joystick',knop:'Gebruik de knop',veeg:'Veeg over je scherm',houd:'Houd de knop vast',kies:'Tik op een antwoord',poets:'Veeg heen en weer'}[rij[nr].ui],800,570,46,'#ffc928');tekst(c,uitlegVan(rij[nr]),800,490,Math.min(46,2700/uitlegVan(rij[nr]).length));tekst(c,Math.ceil(REGELS.uitlegtijd-tf),800,250,110,'#ffc928');G.rijtje(c);const v=G.spelers.filter(p=>p.sab.length);if(v.length)tekst(c,'Gesaboteerd: '+v.map(p=>p.naam).join(', '),800,655,Math.min(40,1900/(14+v.map(p=>p.naam).join(', ').length*.6)),'#fff4dc')}
  else{klein=Math.min(1,7/G.spelers.length);G.m.teken(G,c);if(fase=='spel')for(const p of G.spelers)if(p.sab.includes('mist'))wolk(c,p.px??G.plek(p),p.py==null?760:p.py-30);effecten(c,dt);if(fase=='uitslag'){c.fillStyle='#3a070ce6';c.fillRect(-2500,60,6600,190);const w=G.spelers.filter(p=>p.ok);tekst(c,w.length?'Gewonnen: '+w.map(p=>p.naam).join(', '):'Niemand wint',800,190,Math.min(90,2400/(12+w.map(p=>p.naam).join(', ').length)),'#ffc928')}
   else{c.fillStyle='#0005';c.fillRect(0,0,1600,18);c.fillStyle='#ffc928';c.fillRect(0,0,1600*klem(G.rest/G.m.duur,0,1),18)}}}
 let qrSvg='';
@@ -511,10 +515,10 @@ function paneel(){if(rol!='scherm')return;if($('opnieuw').hidden!=(fase=='lobby'
   k.push(lijst(p=>regel(p,p.id=='toets'?'Pijltjes, spatie en cijfers':p.ms!=null?p.ms+' ms':'')));
   const keus=el('select',{id:'proef','aria-label':'Eén minigame oefenen'},el('option',{value:'',textContent:'Oefen een minigame'}),...MICRO.map((m,i)=>el('option',{value:i,textContent:m.naam})));keus.onchange=()=>keus.value!==''&&proef(MICRO[keus.value]);
   k.push(el('div',{className:'rij'},el('button',{textContent:aan()<REGELS.minSpelers?`Nog ${REGELS.minSpelers-aan()} speler${REGELS.minSpelers-aan()>1?'s':''} nodig`:'Start het spel',disabled:aan()<REGELS.minSpelers,onclick(){geluid();volgende()}}),keus,sp.has('toets')?'':el('button',{className:'stil',textContent:'Speel mee met toetsenbord',onclick(){geluid();boodschap='';toets()}})))}
- if(fase=='bod')k.push(el('h2',{textContent:'Ronde '+ronde}),el('h1',{textContent:'Doe een voorspelling'}),el('p',{textContent:'Op je telefoon staat in het geheim één medespeler. Hoeveel van de '+REGELS.games+' minigames wint die?'}),lijst(p=>regel(p,p.bod==null?'Denkt na':'Gekozen',lont(p.lont)),mee()));
+ if(fase=='bod')k.push(el('h2',{textContent:'Ronde '+ronde}),el('h1',{textContent:'Doe een voorspelling'}),el('p',{textContent:mee().length==1?'Hoeveel van de '+REGELS.games+' minigames ga jij winnen?':'Op je telefoon staat in het geheim één medespeler. Hoeveel van de '+REGELS.games+' minigames wint die?'}),lijst(p=>regel(p,p.bod==null?'Denkt na':'Gekozen',lont(p.lont)),mee()));
  if(fase=='sabotage')k.push(el('h1',{textContent:'Tijd voor sabotage'}),el('p',{textContent:'De winnaars kiezen op hun telefoon wie het in de volgende minigame lastig krijgt.'}),lijst(p=>regel(p,p.kiest?'Kiest een slachtoffer':'Klaar'),mee().filter(p=>p.ok)));
- if(fase=='stand')k.push(el('h1',{textContent:'De lonten branden'}),lijst(p=>{const x=regel(p,p.lont+' cm',lont(p.lont,p.van));x.children[1].append(el('small',{textContent:`Dacht ${p.bod??0} voor ${p.doelnaam}, het werd ${p.echt}`}));p.van=p.lont;return x},mee().sort((a,b)=>b.lont-a.lont)));
- if(fase=='slot'){const s=mee().sort((a,b)=>b.lont-a.lont),w=s.filter(p=>p.lont==s[0]?.lont);const boem=s.filter(p=>p.lont<=0).map(p=>p.naam).join(' en ');if(boem)k.push(el('h2',{textContent:'Knal! Daar gaat '+boem}));k.push(el('h1',{textContent:w.map(p=>p.naam).join(' en ')+(w.length>1?' winnen!':' wint!')}),lijst(p=>regel(p,p.lont+' cm',lont(p.lont)),s),el('button',{textContent:'Nog een potje',onclick:volgende}))}
+ if(fase=='stand')k.push(el('h1',{textContent:mee().length==1?'Je lont brandt':'De lonten branden'}),lijst(p=>{const x=regel(p,p.lont+' cm',lont(p.lont,p.van));x.children[1].append(el('small',{textContent:p.doel==p.id?`Dacht ${p.bod??0}, het werd ${p.echt}`:`Dacht ${p.bod??0} voor ${p.doelnaam}, het werd ${p.echt}`}));p.van=p.lont;return x},mee().sort((a,b)=>b.lont-a.lont)));
+ if(fase=='slot'){const s=mee().sort((a,b)=>b.lont-a.lont),w=s.filter(p=>p.lont==s[0]?.lont);const boem=s.filter(p=>p.lont<=0).map(p=>p.naam).join(' en ');if(s.length==1)k.push(el('h2',{textContent:'Knal! Je lont is op'}),el('h1',{textContent:ronde==1?'Eén ronde gehaald':ronde+' rondes gehaald'}));else{if(boem)k.push(el('h2',{textContent:'Knal! Daar gaat '+boem}));k.push(el('h1',{textContent:w.map(p=>p.naam).join(' en ')+(w.length>1?' winnen!':' wint!')}))}k.push(lijst(p=>regel(p,p.lont+' cm',lont(p.lont)),s),el('button',{textContent:'Nog een potje',onclick:volgende}))}
  P.replaceChildren(...k)}
 // meespelen met het toetsenbord, handig bij het maken van een minigame
 const T={pid:'toets',naam:'Toetsen',x:0,y:0,b:0,v:[0,0],num:[0,0],go:0,h:0,vs:2,sab:[-1,'']};const toets=()=>invoer('toets',T);
@@ -542,12 +546,12 @@ function toonTel(){const m=st.s?.[ik.pid];$('telefoon').style.setProperty('--k',
  const b=[st.i,st.f=='spel'&&st.ui!='kies'?'klaar':st.f,st.r,st.ui,st.op,m?.ok,m?.d,m?.b,m?.w,m?.s,st.m,!!m].join();if(b==beeldNu)return;beeldNu=b;if(ik.x||ik.y||ik.h)zend({x:0,y:0,h:0});start=null;clearInterval(glij);
  const go=t=>el('button',{textContent:t,onclick:()=>zend({go:ik.go+1})});
  if(!m)return kijk('Het spel is vol');
- if(st.f=='lobby')return kijk('Je doet mee!',poppetje(m),el('p',{textContent:st.m<REGELS.minSpelers?'We wachten op meer spelers.':'Kijk naar het grote scherm.'}),st.m<REGELS.minSpelers?'':go('Start het spel'));
- if(st.f=='slot')return kijk(m.l<=0?'Knal! Je lont is op':'Afgelopen!',poppetje(m,m.l>0),go('Nog een potje'));
+ if(st.f=='lobby')return kijk('Je doet mee!',poppetje(m),el('p',{textContent:'De host start het spel op het grote scherm.'}));
+ if(st.f=='slot')return kijk(m.l<=0?'Knal! Je lont is op':'Afgelopen!',poppetje(m,m.l>0),el('p',{textContent:'De host kan op het grote scherm een nieuw potje starten.'}));
  if(!m.d)return kijk('Je doet vanaf de volgende ronde mee');
- if(st.f=='bod'){const n=el('div',{id:'nums'});for(let i=0;i<=REGELS.games;i++)n.append(el('button',{textContent:i,'aria-pressed':m.b===i,onclick:()=>zend({num:[st.r,i]})}));return kijk('Hoeveel wint '+(st.s[m.t]?.n||'je medespeler')+' er?',n,el('p',{textContent:'Niet verklappen.'}))}
+ if(st.f=='bod'){const n=el('div',{id:'nums'});for(let i=0;i<=REGELS.games;i++)n.append(el('button',{textContent:i,'aria-pressed':m.b===i,onclick:()=>zend({num:[st.r,i]})}));return kijk(m.t==ik.pid?'Hoeveel win jij er?':'Hoeveel wint '+(st.s[m.t]?.n||'je medespeler')+' er?',n,m.t==ik.pid?'':el('p',{textContent:'Niet verklappen.'}))}
  if(st.f=='sabotage'){if(!m.w)return kijk('Even wachten',poppetje(m));return kijk('Wie saboteer je?',el('div',{id:'wie'},...Object.entries(st.s).filter(([i,q])=>i!=ik.pid&&q.d).map(([i,q])=>el('button',{textContent:q.n,style:'background:'+(KLEUREN.includes(q.k)?q.k:'#fff'),onclick:()=>zend({sab:[st.q,i]})})),el('button',{textContent:'Niemand',onclick:()=>zend({sab:[st.q,'']})})))}
- if(st.f=='stand'){const g=st.s[m.t]?.g||0,n=st.s[m.t]?.n||'Je medespeler';return kijk(m.b==null?'Niet gekozen telt als 0':m.b===g?'Precies goed!':'Ernaast',poppetje(m,m.b===g),el('p',{textContent:`${n} won er ${g}, jij dacht ${m.b??0}.`}),go('Verder'))}
+ if(st.f=='stand'){const g=st.s[m.t]?.g||0,n=st.s[m.t]?.n||'Je medespeler';return kijk(m.b==null?'Niet gekozen telt als 0':m.b===g?'Precies goed!':'Ernaast',poppetje(m,m.b===g),el('p',{textContent:m.t==ik.pid?`Je won er ${g} en dacht ${m.b??0}.`:`${n} won er ${g}, jij dacht ${m.b??0}.`}),go('Verder'))}
  if(st.f=='uitslag'||m.ok!=null){if(m.ok!=ik.tr){ik.tr=m.ok;try{navigator.vibrate?.(m.ok?[40,40,40,40,120]:250)}catch{}}return kijk(m.ok?'Gelukt!':st.f=='uitslag'?'Volgende keer beter':'Jij ligt eruit',poppetje(m,!!m.ok))}
  const sb=m.s?.length?el('p',{textContent:'Gesaboteerd: '+(SABOTAGE[m.s[0]]?.tekst||'')}):'';
  const ul=el('p',{textContent:st.u||'',style:'max-width:20em'});if(st.ui=='stick')return kijk(st.op,el('div',{id:'ring'},el('div',{id:'knop'})),ul,sb);
