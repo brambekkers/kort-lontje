@@ -1,0 +1,20 @@
+import * as T from 'three';import{RoomEnvironment}from'three/addons/environments/RoomEnvironment.js';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{RoundedBoxGeometry}from'three/addons/geometries/RoundedBoxGeometry.js';import{EffectComposer}from'three/addons/postprocessing/EffectComposer.js';import{RenderPass}from'three/addons/postprocessing/RenderPass.js';import{UnrealBloomPass}from'three/addons/postprocessing/UnrealBloomPass.js';import{OutputPass}from'three/addons/postprocessing/OutputPass.js';import{TTFLoader}from'three/addons/loaders/TTFLoader.js';import{Font}from'three/addons/loaders/FontLoader.js';import{TextGeometry}from'three/addons/geometries/TextGeometry.js';
+export{T,RoundedBoxGeometry,TextGeometry};
+export const KL=['#ffc928','#5ec8f2','#8bd346','#ff9ecb','#ff9238','#c9a6ff','#f4f0e6','#3fd6b0','#ff6f61','#7c9cff','#d9e84a','#d1a27a'];
+export const R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1;
+export const ENV=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
+export const mat=(c,o={})=>new T.MeshPhysicalMaterial({color:c,roughness:.38,clearcoat:.5,clearcoatRoughness:.25,...o});
+export const GOUD=()=>mat('#ffb21a',{metalness:.85,roughness:.25});
+export const M=(g,m,x=0,y=0,z=0,p)=>{const k=new T.Mesh(g,m);k.position.set(x,y,z);k.castShadow=k.receiveShadow=true;p?.add(k);return k};
+export const bol=(r,m,x,y,z,p,sx=1,sy=1,sz=1)=>{const k=M(new T.SphereGeometry(r,40,28),m,x,y,z,p);k.scale.set(sx,sy,sz);return k};
+export const buis=(ps,r,m,p,dicht)=>M(new T.TubeGeometry(new T.CatmullRomCurve3(ps.map(a=>new T.Vector3(...a)),dicht),40,r,12,dicht),m,0,0,0,p);
+export const doos=(w,h,d,m,x,y,z,p,r=.05)=>M(new RoundedBoxGeometry(w,h,d,4,Math.min(r,w/2.01,h/2.01,d/2.01)),m,x,y,z,p);
+export function lampen(S,k=1){S.environment=ENV;S.environmentIntensity=.42*k;const a=new T.DirectionalLight('#fff2dc',2.1*k);a.position.set(-4,6,7);a.castShadow=true;a.shadow.mapSize.set(2048,2048);a.shadow.radius=6;a.shadow.bias=-.0006;a.shadow.normalBias=.02;Object.assign(a.shadow.camera,{left:-4,right:4,top:4,bottom:-4});S.add(a);const b=new T.DirectionalLight('#7fb4ff',1.8*k);b.position.set(5,3,-4);S.add(b);const c=new T.DirectionalLight('#ff9a6b',.5*k);c.position.set(5,-2,4);S.add(c)}
+export const uit=(px,k)=>{const c=document.createElement('canvas');c.width=px;c.height=k||px;return c};
+// losse plaatjes: breedte in wereld-eenheden, supersampling 2x
+export function foto(obj,w,h,px,py,o={}){const S=new T.Scene();lampen(S,o.licht||1);S.add(obj);const c=new T.OrthographicCamera(-w/2,w/2,h/2,-h/2,.1,60);const e=o.tilt??.14;c.position.set(0,Math.sin(e)*20,Math.cos(e)*20);c.lookAt(0,0,0);R.setPixelRatio(1);R.setSize(px*2,py*2);R.setClearColor(0,0);R.render(S,c);const k=uit(px,py),x=k.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(R.domElement,0,0,px,py);return k}
+export function scene(S,cam,w,h,bloom=[.5,.5,.8]){R.setPixelRatio(1);R.setSize(w,h);R.setClearColor(0,1);const t=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:4});const E=new EffectComposer(R,t);E.addPass(new RenderPass(S,cam));if(bloom)E.addPass(new UnrealBloomPass(new T.Vector2(w/2,h/2),...bloom));E.addPass(new OutputPass());E.render();const k=uit(w,h);k.getContext('2d').drawImage(R.domElement,0,0);t.dispose();return k}
+const L=new GLTFLoader(),cache={};export async function glb(n){cache[n]??=await L.loadAsync('glb/'+n+'.glb');const g=cache[n].scene.clone(true);g.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;}});return g}
+export const font=new Font(new TTFLoader().parse(await(await fetch('lilita.ttf')).arrayBuffer()));await document.fonts.load('40px Lil');
+export function verf(w,h,f,rep){const k=uit(w,h),x=k.getContext('2d');f(x,w,h);const t=new T.CanvasTexture(k);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(...rep)}return t}
+window.png=k=>k.toDataURL('image/png');window.werk={};
