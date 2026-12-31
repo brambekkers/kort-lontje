@@ -411,15 +411,16 @@ async function verbindScherm(op,weg){
   r.onPeers(nu,()=>melding(GEEN));return{url:ARTIFACT+'#meedoen',code:'',stuur:s=>r.presence(s).catch(()=>{})}}
  await laad(PEERJS);let code,peer;
  for(let i=0;;i++){code=ses.get('kl-code')||Array.from({length:4},()=>'ABCDEFGHJKMNPRSTUVWXYZ'[Math.random()*22|0]).join('');peer=new Peer('kortlontje-'+code,PEER);
-  try{await new Promise((ok,nee)=>{peer.once('open',ok);peer.once('error',nee)});break}catch(e){peer.destroy();ses.set('kl-code','');if(e.type!='unavailable-id'||i>4)throw Error('Geen verbinding met de speelserver ('+(e.type||'onbekend')+').')}}
- ses.set('kl-code',code);const cs=new Set();let laatst;peer.on('error',()=>{});peer.on('disconnected',()=>setTimeout(()=>peer.destroyed||peer.reconnect(),1000));
+  try{await new Promise((ok,nee)=>{peer.once('open',ok);peer.once('error',nee)});break}catch(e){peer.destroy();if(i>3)ses.set('kl-code','');if(e.type=='unavailable-id'&&i<9){if(ses.get('kl-code'))await new Promise(o=>setTimeout(o,800))}else throw Error('Geen verbinding met de speelserver ('+(e.type||'onbekend')+').')}}
+ ses.set('kl-code',code);addEventListener('pagehide',()=>peer.destroy());const cs=new Set();let laatst;peer.on('error',()=>{});peer.on('disconnected',()=>setTimeout(()=>peer.destroyed||peer.reconnect(),1000));
  peer.on('connection',k=>{k.on('open',()=>{cs.add(k);laatst&&k.send(laatst)});k.on('data',d=>d&&typeof d=='object'&&op(k.connectionId,d));const x=()=>{cs.delete(k);weg(k.connectionId)};k.on('close',x);k.on('error',x)});
  return{url:location.origin+location.pathname+'?k='+code,code,stuur:s=>{laatst=s;for(const k of cs)if(k.open)k.send(s)}}}
+let ooit=false;
 async function verbindSpeler(code,op,weg){
  if(inClaude){const r=await kamer();r.onPeers(ch=>{const s=ch.peers.filter(p=>p.presence.rol=='scherm').sort((a,b)=>b.presence.t0-a.presence.t0)[0];s?op(s.presence):weg('Wacht op het grote scherm…')},()=>weg(GEEN));return d=>r.presence(d).catch(()=>{})}
- await laad(PEERJS);const peer=new Peer(PEER);let k,vol={},dicht=false;peer.on('error',e=>{if(e.type=='peer-unavailable'){dicht=true;weg('Code '+code+' bestaat niet. Kijk nog eens op het grote scherm.')}});
+ await laad(PEERJS);const peer=new Peer(PEER);let k,vol={},dicht=false,wt,pog=0;const weer=ms=>{clearTimeout(wt);wt=setTimeout(bel,ms)};peer.on('error',e=>{if(e.type=='peer-unavailable'){if(ooit&&pog++<20){weg('Even wachten op het grote scherm…');return weer(1500)}dicht=true;weg('Code '+code+' bestaat niet. Kijk nog eens op het grote scherm.')}});
  await new Promise((ok,nee)=>{peer.once('open',ok);peer.once('error',()=>nee(Error('Geen verbinding met de speelserver.')))});
- const bel=()=>{k=peer.connect('kortlontje-'+code,{reliable:true,serialization:'json'});k.on('open',()=>k.send(vol));k.on('data',op);k.on('close',()=>{weg('Verbinding kwijt, opnieuw proberen…');if(!dicht)setTimeout(bel,1500)})};bel();
+ const bel=()=>{k=peer.connect('kortlontje-'+code,{reliable:true,serialization:'json'});k.on('open',()=>{ooit=true;pog=0;k.send(vol)});k.on('data',op);k.on('close',()=>{weg('Verbinding kwijt, opnieuw proberen…');if(!dicht)weer(1500)})};bel();
  let gepland=false;return d=>{Object.assign(vol,d);if(!gepland){gepland=true;setTimeout(()=>{gepland=false;if(k?.open)k.send(vol)},25)}}}
 
 // ================= GROOT SCHERM =================
@@ -485,7 +486,7 @@ function tik(dt){tf+=dt;
  for(const p of sp.values()){p.druk=0;p.veeg=null;p.tap=null}}
 // wat de telefoons te zien krijgen
 function stand(){const s={};for(const p of sp.values())s[p.id]={k:p.kleur,n:p.naam,l:p.lont,b:p.bod,g:p.goed,ok:p.ok,d:p.doet?1:0,t:p.doel,s:p.sab,w:p.kiest?1:0};const nu=fase=='klaar'||fase=='spel';
- return{rol:'scherm',t0,f:fase,r:beurt,q:beurt*10+nr,m:aan(),ui:fase=='klaar'||fase=='spel'?rij[nr].ui:'',op:fase=='klaar'||fase=='spel'?rij[nr].opdracht:'',u:fase=='klaar'||fase=='spel'?uitlegVan(rij[nr]):'',i:gid,o:nu&&G?.keuzes||0,s,e:fase=='lobby'?{...echo}:{}}}
+ return{rol:'scherm',ver:VER,t0,f:fase,r:beurt,q:beurt*10+nr,m:aan(),ui:fase=='klaar'||fase=='spel'?rij[nr].ui:'',op:fase=='klaar'||fase=='spel'?rij[nr].opdracht:'',u:fase=='klaar'||fase=='spel'?uitlegVan(rij[nr]):'',i:gid,o:nu&&G?.keuzes||0,s,e:fase=='lobby'?{...echo}:{}}}
 function deel(){if(!net)return;const s=stand(),j=JSON.stringify(s);if(j!=vorig){vorig=j;net.stuur(s)}}
 // beeld
 const cv=$('cv'),c=cv.getContext('2d');
@@ -507,8 +508,10 @@ function beeld(dt){const W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(deviceP
 let qrSvg='';
 const gezicht=p=>{const k=el('canvas',{width:88,height:88}),x=k.getContext('2d');x.scale(.78,.78);x.translate(56,60);const f=fase;rotje(x,0,0,{kleur:p.kleur,ok:p.lont<=0?false:null,lont:-3},false,.95);return k};
 function regel(p,...r){return el('div',{className:'sp'+(p.er?'':' weg')},gezicht(p),el('span',{textContent:p.naam}),el('span',{},...r))}
-function paneel(){if(rol!='scherm')return;if($('opnieuw').hidden!=(fase=='lobby')){$('opnieuw').hidden=fase=='lobby';zeker(false)}const P=$('paneel'),l=[...sp.values()];P.hidden=['klaar','spel','uitslag'].includes(fase);if(P.hidden)return;
+function paneel(){if(rol!='scherm')return;if($('opnieuw').hidden!=(fase=='lobby')){$('opnieuw').hidden=fase=='lobby';zeker(false)}const P=$('paneel'),l=[...sp.values()];P.hidden=['klaar','spel','uitslag'].includes(fase);if(P.hidden)return;let k0;
+ if(nieuw&&fase=='lobby')k0=el('div',{className:'rij fout'},'Er is een nieuwe versie van het spel.',el('button',{textContent:'Nu bijwerken',onclick:herlaad}));
  const lijst=(f,s=l)=>el('div',{id:'spelers',className:s.length>4?'veel':''},...s.map(f)),k=[];
+ if(k0)k.push(k0);
  if(boodschap)k.push(el('p',{className:'fout',textContent:boodschap}));
  if(fase=='lobby'){k.push(el('h1',{textContent:'Kort Lontje'}));
   if(net){const u=el('div',{});if(qrSvg)u.append(Object.assign(el('div',{id:'qr',className:l.length>4?'klein':''}),{innerHTML:qrSvg}));const t=el('div',{},el('h2',{textContent:qrSvg?'Scan en doe mee':'Open deze pagina op je telefoon'}));if(net.code)t.append(el('p',{textContent:'of vul deze code in'}),el('div',{id:'code',className:'groot',textContent:net.code}));k.push(el('div',{id:'lobby'},u,t))}
@@ -546,6 +549,7 @@ function toonTel(){const m=st.s?.[ik.pid];$('telefoon').style.setProperty('--k',
  const b=[st.i,st.f=='spel'&&st.ui!='kies'?'klaar':st.f,st.r,st.ui,st.op,m?.ok,m?.d,m?.b,m?.w,m?.s,st.m,!!m].join();if(b==beeldNu)return;beeldNu=b;if(ik.x||ik.y||ik.h)zend({x:0,y:0,h:0});start=null;clearInterval(glij);
  const go=t=>el('button',{textContent:t,onclick:()=>zend({go:ik.go+1})});
  if(!m)return kijk('Het spel is vol');
+ if(st.f=='lobby'&&st.ver!==VER)versie();
  if(st.f=='lobby')return kijk('Je doet mee!',poppetje(m),el('p',{textContent:'De host start het spel op het grote scherm.'}));
  if(st.f=='slot')return kijk(m.l<=0?'Knal! Je lont is op':'Afgelopen!',poppetje(m,m.l>0),el('p',{textContent:'De host kan op het grote scherm een nieuw potje starten.'}));
  if(!m.d)return kijk('Je doet vanaf de volgende ronde mee');
@@ -568,6 +572,17 @@ pad.addEventListener('pointermove',e=>{if(!start||e.pointerId!=start.id)return;l
 const los=e=>{if(!start||e.pointerId!=start.id)return;start=null;if(ik.h)zend({h:0});$('druk')?.classList.remove('in');if($('doek'))$('doek').style.transform='';if($('knop'))$('knop').style.transform='';if(ik.x||ik.y)zend({x:0,y:0})};
 pad.addEventListener('pointerup',los);pad.addEventListener('pointercancel',los);
 
+// ================= NIEUWE VERSIE =================
+// Browsers bewaren de pagina tot tien minuten. Op de website kijkt de pagina daarom zelf of er een nieuwe versie is, nooit tijdens een spel.
+// Er hoeft geen versienummer bijgehouden te worden: het script op de site wordt vergeleken met het script dat hier draait.
+const inLobby=()=>rol==''||(rol=='scherm'?fase=='lobby':!st||st.f=='lobby');let nieuw=false,kijkt=false;
+function herlaad(){if(Date.now()-(+ses.get('kl-herladen')||0)<20000)return;ses.set('kl-herladen',Date.now());if(rol)ses.set('kl-terug',JSON.stringify({rol,naam:ik.naam,code}));location.reload()}
+async function versie(){if(inClaude||kijkt||!location.protocol.startsWith('http')||!inLobby())return;kijkt=true;
+ try{const a=await fetch(location.pathname,{cache:'reload'}),t=(await a.text()).replace(/\r\n?/g,'\n');if(a.ok&&t.includes('const REGELS=')&&!t.includes(MIJN)&&inLobby()){if(rol=='scherm'){nieuw=true;paneel()}else if(rol||!$('naam').matches(':focus')&&!$('codein').matches(':focus'))herlaad()}}catch{}kijkt=false}
+const MIJN=[...document.scripts].map(s=>s.textContent).find(t=>t.includes('const REGELS='))||'';
+const VER=[...MIJN].reduce((h,x)=>(h*31+x.charCodeAt(0))|0,7);
+versie();setInterval(versie,60000);
+
 // ================= BEGIN =================
 code=(new URLSearchParams(location.search).get('k')||'').toUpperCase().slice(0,4);$('codein').value=code;$('codein').hidden=inClaude;$('naam').value=bak.get('kl-naam')||'';
 $('wordScherm').onclick=()=>{geluid();wordScherm()};
@@ -578,4 +593,5 @@ $('mee').onsubmit=e=>{e.preventDefault();code=$('codein').value.trim().toUpperCa
 const hot=self.claude?.hot;hot?.snapshot?.(()=>({rol,naam:$('naam').value,ronde:fase=='lobby'||fase=='slot'?0:ronde,sp:[...sp.values()].map(p=>[p.id,p.naam,p.kleur,p.lont])}));
 const terug=d=>{if(!d?.rol){if(d?.naam)$('naam').value=d.naam;return}$('naam').value=d.naam;d.rol=='scherm'?wordScherm(d):wordSpeler()};
 hot?.ready?hot.ready(terug):terug(hot?.data);
+try{const t=JSON.parse(ses.get('kl-terug')||'null');ses.set('kl-terug','');if(t&&!rol){if(t.rol=='scherm')wordScherm();else{code=t.code;ooit=true;$('naam').value=t.naam;wordSpeler()}}}catch{}
 }</script></body></html>
